@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: universal_platform_db
+    environment:
+      POSTGRES_DB: universal_platform
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - platform_network
+
+  backend:
+    build:
+      context: .
+      dockerfile: config/Dockerfile.backend
+    container_name: universal_platform_api
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      DB_HOST: postgres
+      DB_NAME: universal_platform
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+    ports:
+      - "3000:3000"
+    depends_on:
+      - postgres
+    networks:
+      - platform_network
+
+  frontend:
+    build:
+      context: .
+      dockerfile: config/Dockerfile.frontend
+    container_name: universal_platform_web
+    ports:
+      - "5173:5173"
+    networks:
+      - platform_network
+
+volumes:
+  postgres_data:
+
+networks:
+  platform_network:
+    driver: bridge
